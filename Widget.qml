@@ -412,7 +412,8 @@ Panel {
   }
   function cell(text, w, color, right, bg) {
     text = cleanText(text)
-    if (text.length > w) text = w > 1 ? text.slice(0, w - 1) + "…" : text.slice(0, w)
+    // Three dots, not "…": some fonts draw the ellipsis wider than a cell, which pushes the border out.
+    if (text.length > w) text = w > 3 ? text.slice(0, w - 3) + "..." : text.slice(0, w)
     return frag(span(right ? lpad(text, w) : pad(text, w), color, bg), w)
   }
   function gap(n, bg) { return frag(span(rep(" ", n), fg, bg), n) }
@@ -434,7 +435,7 @@ Panel {
     var l = first ? "┌" : (last ? "└" : "├"), r = first ? "┐" : (last ? "┘" : "┤")
     title = cleanText(title)
     if (!title) return put(span(l + rep("─", cols - 2) + r, faint) + "<br>")
-    if (title.length > cols - 6) title = title.slice(0, cols - 7) + "…"
+    if (title.length > cols - 6) title = title.slice(0, cols - 9) + "..."
     return put(span(l + "─ ", faint) + span(title, dim) + span(" " + rep("─", cols - 5 - title.length) + r, faint) + "<br>")
   }
 
