@@ -634,7 +634,8 @@ Panel {
     return null
   }
 
-  // Agents: glyph 1 · agent 9 · space › tab 25 · status 11 · since 6  (=56)
+  // Agents: glyph 1 · agent 9 · space › tab 25 · status 11 · since 6  (=56);
+  // the agent's terminal title, when it has one, on a line of its own under space › tab.
   function agentsView(srv, jumpIdx) {
     var out = "", snap = srv.snapshot
     var agents = snap.agents.slice()
@@ -652,7 +653,8 @@ Panel {
       var a = agents[i], st = a.agent_status || "unknown"
       var ws = spaceName(snap, a.workspace_id), tab = tabName(snap, a.tab_id)
       var wsLabel = ws ? ws.label : a.workspace_id, tabLabel = tab ? tab.label : a.tab_id
-      if (!matches((a.name || "") + " " + a.agent + " " + wsLabel + " " + tabLabel + " " + st + " " + statusText(st))) continue
+      var what = cleanText(a.terminal_title_stripped).trim()
+      if (!matches((a.name || "") + " " + a.agent + " " + wsLabel + " " + tabLabel + " " + st + " " + statusText(st) + " " + what)) continue
       shown++
       var loc = label(wsLabel) + " › " + label(tabLabel)
       var target = { server: srv.key, kind: "pane", id: a.pane_id }
@@ -663,6 +665,12 @@ Panel {
                       cell(loc, 25, active ? fg : dim, false, hl ? hilite : null), gap(1, hl ? hilite : null),
                       cell(statusText(st), 11, col, false, hl ? hilite : null), gap(1, hl ? hilite : null),
                       cell(fmtSince(since[a.pane_id]), 6, dim, true, hl ? hilite : null)), target, hl)
+      if (what) {
+        // What the agent is working on (its terminal title): a second line of the
+        // same row, so it is not a cursor stop of its own but a click on it still jumps.
+        scratch.jumps[scratch.jumps.length - 1].line2 = scratch.line
+        out += line(cat(gap(12, hl ? hilite : null), cell(label(what), inner - 12, dim, false, hl ? hilite : null)), null, hl)
+      }
     }
     if (agents.length > 0 && shown === 0) out += line(cat(gap(2), cell("nothing matches “" + filter + "”", inner - 2, dim)))
     return { html: out, jumpIdx: jumpIdx }
@@ -753,7 +761,7 @@ Panel {
     var lh = lineHeightPx()
     if (lh <= 0) return -1
     var lineIdx = Math.floor((y - tuiText.y) / lh)
-    for (var i = 0; i < jumps.length; i++) if (jumps[i].line === lineIdx) return i
+    for (var i = 0; i < jumps.length; i++) if (jumps[i].line === lineIdx || jumps[i].line2 === lineIdx) return i
     return -1
   }
   function activateCursor() {
